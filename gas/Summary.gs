@@ -307,9 +307,9 @@ function history_() {
     beh.forEach(function (b) { if (b.year !== y || b.status === 'void' || b.item_id === 'OPEN') return; if (num_(b.points) < 0) minus++; else plus++; });
     var n = y === cur ? summary_().length : hist.filter(function (h) { return h.year === y; }).length;
     if (y === cur) {
-      try { minus = behYearLive_(y).reduce(function (a, x) { return a + x.events; }, 0); } catch (e) {}
+      try { var lv = behYearLive_(y); minus = lv.reduce(function (a, x) { return a + x.events; }, 0); plus = lv.reduce(function (a, x) { return a + x.good; }, 0); } catch (e) {}
     } else if (bst[y] && !minus && !plus) {
-      minus = sumG(bst[y], 'events'); plus = null; n = n || sumG(bst[y], 'n'); src = 'ระบบเดิม';
+      minus = sumG(bst[y], 'events'); plus = sumG(bst[y], 'good'); n = n || sumG(bst[y], 'n'); src = 'ระบบเดิม';
     }
     return { year: y, current: y === cur, students: n || null, attRate: D ? round1_(P / D * 100) : null, minus: minus, plus: plus, src: src,
              shield: shieldCalc_(y, y === cur ? summary_() : null).overall };

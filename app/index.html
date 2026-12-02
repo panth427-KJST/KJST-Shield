@@ -372,14 +372,14 @@ async function pDashboard(){
   api('behStats').then(b=>{ S.bstats=b; if(S.page==='dashboard'&&$('bstats')) $('bstats').innerHTML=bsCard(b); }).catch(e=>{ if($('bstats')) $('bstats').innerHTML='<h2>สถิติคะแนนความประพฤติย้อนหลัง</h2><div class="empty">โหลดไม่สำเร็จ: '+esc(e.message)+'</div>'; });
   api('history').then(h=>{ if(S.page!=='dashboard'||!$('hist')) return; $('hist').className=''; $('hist').innerHTML = `<div class="tw"><table><tr><th>ปีการศึกษา</th><th class="n">นักเรียน</th><th class="n">อัตรามาเรียน</th><th class="n">ครั้งที่หัก</th><th class="n">ครั้งที่เพิ่ม</th><th class="n">SHIELD</th></tr>
     ${h.map(y=>`<tr><td><b>${esc(y.year)}</b> ${y.current?'<span class="pill lv0">ปัจจุบัน</span>':''}${y.src?' <span class="xs muted">'+esc(y.src)+'</span>':''}</td><td class="n">${y.students==null?'-':fmt(y.students)}</td><td class="n">${y.attRate==null?'-':y.attRate+'%'}</td><td class="n">${y.minus==null?'-':fmt(y.minus)}</td><td class="n">${y.plus==null?'-':fmt(y.plus)}</td><td class="n">${y.shield==null?'-':y.shield+'%'}</td></tr>`).join('')}</table></div>
-    <p class="xs muted" style="margin:8px 0 0">${h.some(y=>y.src)?'ปี '+h.filter(y=>y.src).map(y=>esc(y.year)).join(', ')+' นักเรียนและครั้งที่หักจากไฟล์สรุประบบเดิม (ไม่มีข้อมูลการมาเรียน คะแนนความดี และตัวชี้วัด SHIELD) · ':''}ครั้งที่หักปีปัจจุบันรวมภาคเรียนที่ 1 จากระบบเดิม · ครั้งที่เพิ่มนับเฉพาะที่บันทึกใน KJST Shield</p>`; }).catch(()=>{});
+    <p class="xs muted" style="margin:8px 0 0">${h.some(y=>y.src)?'ปี '+h.filter(y=>y.src).map(y=>esc(y.year)).join(', ')+' นักเรียน ครั้งที่หัก และครั้งที่เพิ่มคะแนนความดีจากไฟล์ระบบเดิม (ไม่มีข้อมูลการมาเรียนและตัวชี้วัด SHIELD) · ':''}ปีปัจจุบันรวมภาคเรียนที่ 1 จากระบบเดิม</p>`; }).catch(()=>{});
 }
 /* ===== สถิติคะแนนความประพฤติย้อนหลัง (ส่วนล่างแดชบอร์ด) ===== */
 const BS_YC=['#A9B4D0','#5B78C0','#12245A'];
 const BS_SCOPE={ all:{ t:'ทั้งโรงเรียน', f:()=>true }, low:{ t:'ม.ต้น', f:g=>/ม\.[123]$/.test(g) }, up:{ t:'ม.ปลาย', f:g=>/ม\.[456]$/.test(g) } };
 const bsPct=(a,b)=>b?Math.round(a/b*1000)/10:0;
 function bsSum(grades){
-  const k=['n','ded','le70','events','full','b50_69','b30_49','b_lt30','sev_5','sev_10','sev_15_25','sev_30'], t={sum:0};
+  const k=['n','ded','le70','events','full','b50_69','b30_49','b_lt30','sev_5','sev_10','sev_15_25','sev_30','good','good_pts'], t={sum:0};
   k.forEach(x=>t[x]=0);
   grades.forEach(g=>{ k.forEach(x=>t[x]+=Number(g[x])||0); t.sum+=(Number(g.avg)||0)*(Number(g.n)||0); });
   t.avg=t.n?Math.round(t.sum/t.n*10)/10:0; return t;
@@ -432,7 +432,7 @@ function bsCard(data){
       <div class="small muted">ปีการศึกษา ${esc(Y[0])}–${esc(Y[L])} · ปี ${esc(Y[L])} คำนวณจากข้อมูลปัจจุบันทั้งปี (ยอดยกมาภาค 1 + การบันทึกใน KJST Shield)</div></div>
       <div style="display:flex;gap:6px" role="group" aria-label="ขอบเขต">${sb('all')}${sb('low')}${sb('up')}</div></div>
     <div class="grid">${kpi('คะแนนความประพฤติเฉลี่ย',tot.map(t=>t.avg),'','สูงขึ้น = ดีขึ้น',false)}${kpi('นักเรียนคะแนนไม่เกิน 70',tot.map(t=>bsPct(t.le70,t.n)),'%','ตัวชี้วัดในตารางสรุปเดิม',true)}
-      ${kpi('นักเรียนที่ถูกหักคะแนน',tot.map(t=>bsPct(t.ded,t.n)),'%','อย่างน้อย 1 ครั้ง',true)}${kpi('จำนวนครั้งที่หักคะแนน (ครั้ง)',tot.map(t=>t.events),'','ทั้งปีการศึกษา',true,true)}</div>
+      ${kpi('นักเรียนที่ถูกหักคะแนน',tot.map(t=>bsPct(t.ded,t.n)),'%','อย่างน้อย 1 ครั้ง',true)}${kpi('ครั้งที่หักคะแนน',tot.map(t=>t.events),'','ทั้งปีการศึกษา',true,true)}${kpi('ครั้งที่เพิ่มคะแนนความดี',tot.map(t=>t.good),'','สูงขึ้น = ดีขึ้น',false,true)}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px;margin-top:14px">
       <div class="card" style="box-shadow:none;border:1px solid var(--line)"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><h3 style="margin:0;font-size:16px">ร้อยละนักเรียนคะแนนไม่เกิน 70 แยกระดับชั้น</h3>${leg}</div>${chartA}</div>
       <div class="card" style="box-shadow:none;border:1px solid var(--line)"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><h3 style="margin:0;font-size:16px">คะแนนเฉลี่ยแยกระดับชั้น</h3>${leg}</div>${chartC}</div>
