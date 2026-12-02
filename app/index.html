@@ -414,27 +414,38 @@ async function certDialog(id){
 }
 function printCert(w, r){
   if(!w){ toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ — อนุญาตป๊อปอัปแล้วลองใหม่', true); return; }
-  const krut=new URL('../assets/krut.png', location.href).href, b=thParts(r.dob), t=thParts(r.issued);
-  const addr=String(r.addr||'').split('|').map(esc).join('<br>'), sg=r.signers, line='....................................................';
+  // ตำแหน่ง (มม.) วัดจากแบบฟอร์มต้นฉบับ (Word) · ฟอนต์ TH Sarabun 16 pt / 14 pt
+  const A=n=>new URL('../assets/'+n, location.href).href, b=thParts(r.dob), t=thParts(r.issued), sg=r.signers;
+  const addr=String(r.addr||'').split('|'), L='................................................';
+  const at=(x,y,html,cls,extra)=>`<div class="a ${cls||''}" style="left:${x}mm;top:${y}mm;${extra||''}">${html}</div>`;
+  const ctr=(cx,w,y,html,cls)=>at(cx-w/2,y,html,'c '+(cls||''),`width:${w}mm`);
   const page=`<div class="pg cert">
-    <div class="no">เลขที่ ${esc(r.no)}</div>
-    <div style="text-align:center"><img src="${krut}" alt="" style="height:3cm;width:auto"></div>
-    <div style="text-align:center;font-weight:700;font-size:1.1em;margin-top:5mm">ใบรับรองความประพฤติ</div>
-    <div style="margin:4mm 0 0 88mm;white-space:nowrap">${esc(r.school||SCHOOL_TH())}<br>${addr}</div>
-    <div style="margin:4mm 0 0 80mm">วันที่ ${t.d} เดือน ${t.m} พ.ศ. ${t.y}</div>
-    <div style="margin-top:7mm"><b>ขอรับรองว่า</b> ${esc(r.student.name)}</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;column-gap:4mm"><div><b>เลขประจำตัว</b> ${esc(r.student.id)}</div><div><b>เกิดวันที่</b> ${b.d} <b>เดือน</b> ${b.m} <b>พ.ศ.</b> ${b.y}</div>
-      <div><b>ชื่อ – ชื่อสกุลบิดา</b> ${esc(r.father||'-')}</div><div><b>ชื่อ – ชื่อสกุลมารดา</b> ${esc(r.mother||'-')}</div></div>
-    <div><b>มีความประพฤติ</b> ${esc(r.level)}</div>
-    <div style="margin:7mm 0 0 40mm">ออกให้ ณ วันที่ ${t.d} เดือน ${t.m} พ.ศ. ${t.y}</div>
-    <div style="display:flex;justify-content:space-between;margin-top:12mm">
-      <div style="width:62mm;font-size:.88em"><div style="width:27mm;height:35mm;border:1px solid #000;margin:0 0 2mm 3mm;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8em;color:#555">รูปถ่าย<br>1 นิ้ว</div>
-        ลงชื่อ${line}<br><div style="text-align:center">( ${esc(r.student.name)} )<br>นักเรียน</div></div>
-      <div style="text-align:center;padding-top:26mm;white-space:nowrap">ลงชื่อ${line}<br>( ${esc(sg[0].name||line)} )<br><div style="margin-top:3mm">${esc(sg[0].pos)}</div></div></div>
-    <div style="width:86mm;text-align:center;font-size:.88em;margin-top:10mm;white-space:nowrap">ลงชื่อ${line}<br>( ${esc(sg[1].name||line)} )<br>${esc(sg[1].pos)}</div>
-    <div class="grow"></div>
-    <div style="text-align:center;font-size:.92em">( ใบรับรองนี้มีอายุ ${esc(r.validDays)} วัน นับตั้งแต่วันที่ออก )</div></div>`;
-  gPrintWin(w, 'ใบรับรองความประพฤติ '+r.student.name, [page], false, '.pg.cert{position:relative;font-size:19px;line-height:1.55;padding:12mm 17mm 10mm 18mm}.pg.cert .no{position:absolute;top:9mm;right:15mm;font-size:15px}');
+    ${at(150,10,'เลขที่ '+esc(r.no),'s14','width:45mm;text-align:right')}
+    ${ctr(105,40,20,`<img src="${A('krut.png')}" alt="" style="height:30mm;width:auto">`)}
+    ${ctr(105,120,58.6,'ใบรับรองความประพฤติ','s20 b')}
+    ${at(111.4,76,[esc(r.school||SCHOOL_TH())].concat(addr.map(esc)).join('<br>'),'s16')}
+    ${at(102,104,`วันที่ ${t.d} เดือน ${t.m} พ.ศ. ${t.y}`,'s16')}
+    ${at(22.5,117.6,`<b>ขอรับรองว่า</b> ${esc(r.student.name)}`,'s16 body')}
+    ${at(22.5,125.9,`<b>เลขประจำตัว</b> ${esc(r.student.id)}`,'s16')}
+    ${at(119.3,125.9,`<b>เกิดวันที่</b> ${b.d} <b>เดือน</b> ${b.m} <b>พ.ศ.</b> ${b.y}`,'s16')}
+    ${at(22.5,134.1,`<b>ชื่อ – ชื่อสกุลบิดา</b> ${esc(r.father||'-')}`,'s16')}
+    ${at(119.3,134.1,`<b>ชื่อ – ชื่อสกุลมารดา</b> ${esc(r.mother||'-')}`,'s16')}
+    ${at(22.5,142.4,`<b>มีความประพฤติ</b> ${esc(r.level)}`,'s16')}
+    ${at(47.9,158.8,`ออกให้ ณ วันที่ ${t.d} เดือน ${t.m} พ.ศ. ${t.y}`,'s16')}
+    ${at(30.9,166.5,'','photo','width:30mm;height:40mm')}
+    ${ctr(134,110,186.3,`ลงชื่อ${L}<br>( ${esc(sg[0].name||L)} )`,'s16')}
+    ${ctr(134,110,205.4,esc(sg[0].pos),'s16')}
+    ${ctr(47.9,60,209.3,`ลงชื่อ${L}<br>( ${esc(r.student.name)} )<br>นักเรียน`,'s14')}
+    ${ctr(48.8,60,235.3,`ลงชื่อ${L}<br>( ${esc(sg[1].name||L)} )<br>${esc(sg[1].pos)}`,'s14')}
+    ${ctr(107,120,262.9,`( ใบรับรองนี้มีอายุ ${esc(r.validDays)} วัน นับตั้งแต่วันที่ออก )`,'s14')}
+  </div>`;
+  const css=`@font-face{font-family:'KJSTSarabun';src:local('TH SarabunPSK'),local('THSarabunPSK'),local('TH Sarabun New'),local('THSarabunNew'),url('${A('fonts/THSarabunNew.woff')}') format('woff');font-weight:400}
+    @font-face{font-family:'KJSTSarabun';src:local('TH SarabunPSK Bold'),local('THSarabunPSK-Bold'),local('TH Sarabun New Bold'),local('THSarabunNew-Bold'),url('${A('fonts/THSarabunNew-Bold.woff')}') format('woff');font-weight:700}
+    .pg.cert{position:relative;padding:0;font-family:'KJSTSarabun','TH SarabunPSK','TH Sarabun New',sans-serif;color:#000}
+    .pg.cert .a{position:absolute;white-space:nowrap}.pg.cert .c{text-align:center}.pg.cert .b{font-weight:700}
+    .pg.cert .s20{font-size:20pt;line-height:1.1}.pg.cert .s16{font-size:16pt;line-height:1.24}.pg.cert .s14{font-size:14pt;line-height:1.1}
+    .pg.cert .photo{border:1px solid #000;box-sizing:border-box}`;
+  gPrintWin(w, 'ใบรับรองความประพฤติ '+r.student.name, [page], false, css);
 }
 
 /* ===== สถิติคะแนนความประพฤติย้อนหลัง (ส่วนล่างแดชบอร์ด) ===== */
