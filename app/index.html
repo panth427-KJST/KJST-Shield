@@ -380,6 +380,7 @@ const ML_TH=['มกราคม','กุมภาพันธ์','มีนา
 function thParts(iso){ const a=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!a) return { d:'', m:'', y:'' }; const y=+a[1]; return { d:+a[3], m:ML_TH[+a[2]-1], y:y>2400?y:y+543 }; }
 const beToInput = iso => { const a=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return a ? `${+a[3]}/${+a[2]}/${a[1]}` : ''; };
 async function certDialog(id){
+  try { (new Image()).src=new URL('../assets/krut.png', location.href).href; } catch(e){}   // โหลดตราครุฑเข้าแคชล่วงหน้า
   const d = await run(api('certInfo',{ id })); if(!d) return;
   const s=d.student, sg=d.signers;
   const hist = d.history.length ? `<div class="small" style="background:#F7F3E8;border-radius:10px;padding:8px 12px;margin-top:12px"><b style="color:var(--navy)">เคยออกให้แล้ว ${d.history.length} ครั้ง</b>${d.history.slice(0,3).map(h=>`<div>${esc(h.no)} · ${thDate(h.date)} (${esc(h.level)}, ${esc(h.score)} คะแนน) · หมดอายุ ${thDate(h.expire)}</div>`).join('')}</div>` : '';
@@ -1087,7 +1088,11 @@ function gPrintWin(w, title, pages, landscape, css){
     var cs=getComputedStyle(pg),avail=pg.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
     i.style.zoom=1;i.style.minHeight=avail+'px';var h=i.scrollHeight;
     if(h>avail+1){var z=Math.floor(avail/h*1000)/1000;i.style.zoom=z;i.style.minHeight=(avail/z)+'px';}});}
-  fit();(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){fit();setTimeout(function(){fit();print();},300);});
+  /* รอฟอนต์และรูปทุกรูป (เช่น ตราครุฑ) โหลดเสร็จก่อนสั่งพิมพ์ — กันรูปหายในการพิมพ์ครั้งแรก */
+  var imgs=[].slice.call(document.images).map(function(im){return im.complete&&im.naturalWidth?Promise.resolve():new Promise(function(ok){im.onload=im.onerror=ok;});});
+  var wait=function(ms){return new Promise(function(ok){setTimeout(ok,ms);});};
+  fit();Promise.race([Promise.all([document.fonts?document.fonts.ready:Promise.resolve()].concat(imgs)),wait(8000)])
+    .then(function(){fit();return wait(300);}).then(function(){fit();print();});
   <\/script></body></html>`);
   w.document.close();
 }
