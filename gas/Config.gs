@@ -42,6 +42,8 @@ var CONFIG_DEFAULTS = [
   ['YEARS', '2567,2568,2569', 'ปีการศึกษาที่แสดงในข้อมูลย้อนหลัง'],
   ['GRADE_GROUPS', 'ท:ภาษาไทย, ค:คณิต, ส:สังคมฯ, ว:วิทย์ฯ, พ:สุขศึกษาฯ, ศ:ศิลปะ, ง:การงานฯ, อ:ต่างประเทศ, จ:ต่างประเทศ, ญ:ต่างประเทศ, ฝ:ต่างประเทศ, ข:ต่างประเทศ, I:IS',
    'จัดกลุ่มสาระจากอักษรนำหน้ารหัสวิชา (อักษร:ชื่อกลุ่ม) ลำดับตามที่เขียน · ใช้ในรายงานผลการเรียน'],
+  ['CERT_VALID_DAYS', '60', 'อายุใบรับรองความประพฤติ (วัน) นับตั้งแต่วันที่ออก'],
+  ['SCHOOL_ADDR', '159 หมู่ 6 ตำบลเลม็ด อำเภอไชยา|จังหวัดสุราษฎร์ธานี 84110', 'ที่อยู่โรงเรียนบนใบรับรองความประพฤติ (| = ขึ้นบรรทัดใหม่)'],
   ['GRADE_FLAG', 'TRUE', 'แสดงธงเฝ้าระวังด้านการเรียน (GPA < 2.00 หรือมี 0/ร/มส) ในสรุปนักเรียน จากผลภาคเรียนล่าสุด']
 ];
 
@@ -74,8 +76,8 @@ var SCHEMA = {
     file: 'DATA',
     cols: ['student_id', 'number', 'prefix', 'first_name', 'last_name', 'gender', 'grade', 'room', 'status', 'status_date',
            'guardian_name', 'guardian_relation', 'synced_at', 'parent_phone', 'nid_last4', 'auth_hash', 'dmc_at',
-           'student_type', 'edited_fields', 'edited_by', 'edited_at'],
-    gold: ['parent_phone', 'nid_last4', 'auth_hash', 'dmc_at', 'student_type', 'edited_fields', 'edited_by', 'edited_at']
+           'student_type', 'edited_fields', 'edited_by', 'edited_at', 'dob', 'father_name', 'mother_name'],
+    gold: ['parent_phone', 'nid_last4', 'auth_hash', 'dmc_at', 'student_type', 'edited_fields', 'edited_by', 'edited_at', 'dob', 'father_name', 'mother_name']
   },
   BehaviorLog: {
     file: 'DATA',
@@ -99,6 +101,9 @@ var SCHEMA = {
                                     'rank_room', 'rank_room_n', 'rank_grade', 'rank_grade_n', 'act', 'act_fail', 'min_time', 'groups', 'subjects', 'published_at', 'synced_at'] },
   // สถิติคะแนนความประพฤติรายปี/รายระดับชั้น (ตัวเลขรวม ไม่มีรายชื่อ) — บันทึกตอนเริ่มปีการศึกษาใหม่
   BehaviorYearStats: { file: 'DATA', cols: ['year', 'grade', 'n', 'avg', 'ded', 'le70', 'events', 'full', 'b50_69', 'b30_49', 'b_lt30', 'sev_5', 'sev_10', 'sev_15_25', 'sev_30', 'good', 'good_pts', 'saved_at'] },
+  // ทะเบียนคุมใบรับรองความประพฤติ (เลขที่ รป. ปปปป/NNNN)
+  CertLog: { file: 'DATA', cols: ['cert_no', 'year', 'student_id', 'name', 'grade', 'room', 'score', 'level', 'issued_date', 'expire_date', 'valid_days',
+                                  'signers', 'issued_by', 'issued_at', 'status'] },
   StudentHistory: { file: 'DATA', cols: ['year', 'student_id', 'name', 'grade', 'room', 'status'] }
 };
 
@@ -126,6 +131,7 @@ var PERMISSIONS_SEED = [
   ['student.edit',    'แก้ไขข้อมูลผู้ปกครองและประเภทนักเรียน',          0, 0, 0, 1, 1, 0],
   ['score.propose',   'เสนอตัดคะแนน (รอแอดมินอนุมัติ)',                0, 1, 1, 0, 0, 0],
   ['records.edit',    'แก้ไขข้อมูลการมาเรียน/แต่งกาย/ทรงผมย้อนหลัง',     0, 0, 0, 1, 1, 0],
+  ['cert.print',      'ออกและพิมพ์ใบรับรองความประพฤติ',                 0, 0, 0, 1, 1, 1],
   ['grades.view',     'ดูผลการเรียน (KJST e-Score) ตามขอบเขต',           1, 1, 1, 1, 1, 1],
   ['grades.sync',     'ซิงก์ผลการเรียนจาก KJST e-Score',                0, 0, 0, 1, 1, 0]
 ];

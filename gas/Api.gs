@@ -87,6 +87,8 @@ var ACTIONS = {
   grades:       { perm: 'grades.view', fn: function (u, p) { return gradesView_(u, p); } },
   gradeStudent: { perm: 'grades.view', fn: function (u, p) { return gradeStudentStaff_(u, p); } },
   gradesSync:   { perm: 'grades.sync', fn: function (u, p) { return lock_(function () { return gradesSync_(by_(u), { term: p.term || '', grades: p.grades || [] }); }); } },
+  certInfo:     { perm: 'cert.print', fn: function (u, p) { return certInfo_(u, p); } },
+  certIssue:    { perm: 'cert.print', fn: function (u, p) { return certIssue_(u, p); } },
   behStats:     { perm: 'dashboard.view', fn: function () { return behStats_(); } },
   history:      { perm: 'dashboard.view', fn: function () { return history_(); } },
   students:     { perm: 'student.view', fn: function (u) { return studentsList_(u); } },

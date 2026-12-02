@@ -374,6 +374,69 @@ async function pDashboard(){
     ${h.map(y=>`<tr><td><b>${esc(y.year)}</b> ${y.current?'<span class="pill lv0">ปัจจุบัน</span>':''}${y.src?' <span class="xs muted">'+esc(y.src)+'</span>':''}</td><td class="n">${y.students==null?'-':fmt(y.students)}</td><td class="n">${y.attRate==null?'-':y.attRate+'%'}</td><td class="n">${y.minus==null?'-':fmt(y.minus)}</td><td class="n">${y.plus==null?'-':fmt(y.plus)}</td><td class="n">${y.shield==null?'-':y.shield+'%'}</td></tr>`).join('')}</table></div>
     <p class="xs muted" style="margin:8px 0 0">${h.some(y=>y.src)?'ปี '+h.filter(y=>y.src).map(y=>esc(y.year)).join(', ')+' นักเรียน ครั้งที่หัก และครั้งที่เพิ่มคะแนนความดีจากไฟล์ระบบเดิม (ไม่มีข้อมูลการมาเรียนและตัวชี้วัด SHIELD) · ':''}ปีปัจจุบันรวมภาคเรียนที่ 1 จากระบบเดิม</p>`; }).catch(()=>{});
 }
+/* ===== ใบรับรองความประพฤติ ===== */
+const ML_TH=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+/** 'ปปปป-ดด-วว' (ค.ศ. หรือ พ.ศ.) → {d, m (ชื่อเต็ม), y พ.ศ.} */
+function thParts(iso){ const a=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!a) return { d:'', m:'', y:'' }; const y=+a[1]; return { d:+a[3], m:ML_TH[+a[2]-1], y:y>2400?y:y+543 }; }
+const beToInput = iso => { const a=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return a ? `${+a[3]}/${+a[2]}/${a[1]}` : ''; };
+async function certDialog(id){
+  const d = await run(api('certInfo',{ id })); if(!d) return;
+  const s=d.student, sg=d.signers;
+  const hist = d.history.length ? `<div class="small" style="background:#F7F3E8;border-radius:10px;padding:8px 12px;margin-top:12px"><b style="color:var(--navy)">เคยออกให้แล้ว ${d.history.length} ครั้ง</b>${d.history.slice(0,3).map(h=>`<div>${esc(h.no)} · ${thDate(h.date)} (${esc(h.level)}, ${esc(h.score)} คะแนน) · หมดอายุ ${thDate(h.expire)}</div>`).join('')}</div>` : '';
+  if(!s.certOk){
+    modal(`<h2 style="font-size:20px">ใบรับรองความประพฤติ</h2><p class="small muted">${esc(s.name)} · ${esc(s.id)} · ${esc(s.g+'/'+s.r)}</p>
+      <div class="note" style="background:#FBEDEA;border-color:#E9C3BA;color:#5E1A10">คะแนน ${esc(s.score)} อยู่ในระดับ <b>${esc(s.cert)}</b> — ออกหนังสือรับรองความประพฤติไม่ได้ จนกว่าคะแนนจะถึงเกณฑ์</div>${hist}
+      <div style="text-align:right;margin-top:14px"><button type="button" class="btn" data-close>ปิด</button></div>`); return;
+  }
+  const inp=(id,label,val,extra)=>`<label class="f">${label}<input id="${id}" value="${esc(val)}" ${extra||''}></label>`;
+  modal(`<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start"><div><h2 style="font-size:20px;margin:0">ออกใบรับรองความประพฤติ</h2>
+      <div class="small muted">${esc(s.name)} · ${esc(s.id)} · ${esc(s.g+'/'+s.r)}</div></div>
+      <div style="text-align:right"><div class="xs muted">ระดับที่จะพิมพ์ (คะแนน ${esc(s.score)})</div><div style="font-size:20px;font-weight:700;color:#1F7A4D">${esc(s.cert)}</div></div></div>
+    <div class="row" style="margin-top:12px">${inp('cDob','วันเกิด (วว/ดด/ปปปป พ.ศ.)',beToInput(d.dob),'placeholder="เช่น 19/12/2555" inputmode="numeric"')}
+      <label class="f">วันที่ออก<input id="cIss" type="date" value="${esc(d.today)}"></label></div>
+    <div class="row">${inp('cFa','ชื่อ – ชื่อสกุลบิดา',d.father)}${inp('cMo','ชื่อ – ชื่อสกุลมารดา',d.mother)}</div>
+    <label style="display:flex;gap:10px;align-items:center;font-size:14px;margin:4px 0 8px"><input type="checkbox" id="cSave" checked style="width:20px;height:20px">บันทึกวันเกิดและชื่อบิดา–มารดาไว้ใช้ครั้งต่อไป</label>
+    <h3 style="font-size:16px;margin:12px 0 6px">ผู้ลงนาม</h3>
+    ${sg.map((g,i)=>`<div class="row" data-csg="${i}"><input type="hidden" data-k="code" value="${esc(g.code||'')}">${inp('cSn'+i,'ชื่อ',g.name,'data-k="name"')}${inp('cSp'+i,'ตำแหน่ง',g.pos,'data-k="pos"')}</div>`).join('')}
+    <label style="display:flex;gap:10px;align-items:center;font-size:14px;margin:4px 0"><input type="checkbox" id="cSaveSg" style="width:20px;height:20px">ใช้ผู้ลงนามนี้เป็นค่าเริ่มต้น</label>
+    <div class="row" style="align-items:flex-end">${inp('cDays','อายุใบรับรอง (วัน)',d.validDays,'type="number" min="1" max="365"')}<div class="f"><span class="small muted">เลขที่ใบรับรอง</span><div style="min-height:44px;display:flex;align-items:center;font-weight:600">${esc(d.nextNo)} <span class="xs muted" style="margin-left:6px">(ออกให้อัตโนมัติ)</span></div></div></div>
+    ${hist}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn pri" id="cGo">บันทึกและพิมพ์ใบรับรอง</button></div>`, true);
+  $('cGo').onclick=async()=>{
+    const signers=[...document.querySelectorAll('[data-csg]')].map(el=>({ code:el.querySelector('[data-k=code]').value, name:el.querySelector('[data-k=name]').value.trim(), pos:el.querySelector('[data-k=pos]').value.trim() }));
+    if(!$('cDob').value.trim()) return toast('กรุณากรอกวันเกิด', true);
+    const w=window.open('','_blank');
+    const r=await run(api('certIssue',{ id, dob:$('cDob').value.trim(), father:$('cFa').value.trim(), mother:$('cMo').value.trim(), save:$('cSave').checked,
+      issued:$('cIss').value, validDays:$('cDays').value, signers, saveSigners:$('cSaveSg').checked }));
+    if(!r){ if(w) w.close(); return; }
+    closeModal(); toast('ออกใบรับรองเลขที่ '+r.no+' แล้ว'); printCert(w, r);
+  };
+}
+function printCert(w, r){
+  if(!w){ toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ — อนุญาตป๊อปอัปแล้วลองใหม่', true); return; }
+  const krut=new URL('../assets/krut.png', location.href).href, b=thParts(r.dob), t=thParts(r.issued);
+  const addr=String(r.addr||'').split('|').map(esc).join('<br>'), sg=r.signers, line='....................................................';
+  const page=`<div class="pg cert">
+    <div class="no">เลขที่ ${esc(r.no)}</div>
+    <div style="text-align:center"><img src="${krut}" alt="" style="height:3cm;width:auto"></div>
+    <div style="text-align:center;font-weight:700;font-size:1.1em;margin-top:5mm">ใบรับรองความประพฤติ</div>
+    <div style="margin:4mm 0 0 88mm;white-space:nowrap">${esc(r.school||SCHOOL_TH())}<br>${addr}</div>
+    <div style="margin:4mm 0 0 80mm">วันที่ ${t.d} เดือน ${t.m} พ.ศ. ${t.y}</div>
+    <div style="margin-top:7mm"><b>ขอรับรองว่า</b> ${esc(r.student.name)}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;column-gap:4mm"><div><b>เลขประจำตัว</b> ${esc(r.student.id)}</div><div><b>เกิดวันที่</b> ${b.d} <b>เดือน</b> ${b.m} <b>พ.ศ.</b> ${b.y}</div>
+      <div><b>ชื่อ – ชื่อสกุลบิดา</b> ${esc(r.father||'-')}</div><div><b>ชื่อ – ชื่อสกุลมารดา</b> ${esc(r.mother||'-')}</div></div>
+    <div><b>มีความประพฤติ</b> ${esc(r.level)}</div>
+    <div style="margin:7mm 0 0 40mm">ออกให้ ณ วันที่ ${t.d} เดือน ${t.m} พ.ศ. ${t.y}</div>
+    <div style="display:flex;justify-content:space-between;margin-top:12mm">
+      <div style="width:62mm;font-size:.88em"><div style="width:27mm;height:35mm;border:1px solid #000;margin:0 0 2mm 3mm;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8em;color:#555">รูปถ่าย<br>1 นิ้ว</div>
+        ลงชื่อ${line}<br><div style="text-align:center">( ${esc(r.student.name)} )<br>นักเรียน</div></div>
+      <div style="text-align:center;padding-top:26mm;white-space:nowrap">ลงชื่อ${line}<br>( ${esc(sg[0].name||line)} )<br><div style="margin-top:3mm">${esc(sg[0].pos)}</div></div></div>
+    <div style="width:86mm;text-align:center;font-size:.88em;margin-top:10mm;white-space:nowrap">ลงชื่อ${line}<br>( ${esc(sg[1].name||line)} )<br>${esc(sg[1].pos)}</div>
+    <div class="grow"></div>
+    <div style="text-align:center;font-size:.92em">( ใบรับรองนี้มีอายุ ${esc(r.validDays)} วัน นับตั้งแต่วันที่ออก )</div></div>`;
+  gPrintWin(w, 'ใบรับรองความประพฤติ '+r.student.name, [page], false, '.pg.cert{position:relative;font-size:19px;line-height:1.55;padding:12mm 17mm 10mm 18mm}.pg.cert .no{position:absolute;top:9mm;right:15mm;font-size:15px}');
+}
+
 /* ===== สถิติคะแนนความประพฤติย้อนหลัง (ส่วนล่างแดชบอร์ด) ===== */
 const BS_YC=['#A9B4D0','#5B78C0','#12245A'];
 const BS_SCOPE={ all:{ t:'ทั้งโรงเรียน', f:()=>true }, low:{ t:'ม.ต้น', f:g=>/ม\.[123]$/.test(g) }, up:{ t:'ม.ปลาย', f:g=>/ม\.[456]$/.test(g) } };
@@ -805,6 +868,7 @@ async function openStudent(id){
   const d = await run(api('student',{ id })); if(!d) return;
   modal(`<div style="text-align:right" class="no-print"><button type="button" class="btn sm" data-close>ปิด</button></div>`+report(d,true)+(can('grades.view')?'<div id="stuGr"></div>':''));
   if($('stuEdit')) $('stuEdit').onclick=()=>editStudent(d);
+  if($('stuCert')) $('stuCert').onclick=()=>certDialog(d.id);
   if(can('grades.view')) api('gradeStudent',{ id }).then(r=>{ const el=$('stuGr'); if(!el) return; S.stuGrades=r; if(!r.terms.length) return;
     el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:20px 0 4px"><h3 style="font-size:17px;margin:0">ผลการเรียน (KJST e-Score)</h3><button type="button" class="btn sm" data-gprint="modal">🖨 รายงานรายบุคคล</button></div>`+gradeStudentHtml(r); }).catch(()=>{});
 }
@@ -812,7 +876,7 @@ function report(d, staff){
   const att = d.days ? `มา ${d.P} · ราชการ ${d.O} · สาย ${d.L} · ลา ${d.LV} · ขาด ${d.A}` : 'ยังไม่มีข้อมูลเช็กชื่อ';
   let h = `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start">
     <div><h2 style="font-size:22px">${esc(d.name)} ${typePill(d.type)}</h2><div class="muted small">รหัส ${esc(d.id)} · ชั้น ${esc(d.g+'/'+d.r)} · ช่วงชั้น ${esc(d.stage)} · ปีการศึกษา ${esc(d.year)}/${esc(d.term)}</div></div>
-    <div style="display:flex;gap:8px;align-items:center">${staff&&d.lv!=null?lvPill(d.lv):''}${staff&&can('student.edit')?'<button type="button" class="btn sm no-print" id="stuEdit">แก้ไขข้อมูล</button>':''}</div></div>
+    <div style="display:flex;gap:8px;align-items:center">${staff&&d.lv!=null?lvPill(d.lv):''}${staff&&can('cert.print')?'<button type="button" class="btn sm pri no-print" id="stuCert">🖨 ใบรับรองความประพฤติ</button>':''}${staff&&can('student.edit')?'<button type="button" class="btn sm no-print" id="stuEdit">แก้ไขข้อมูล</button>':''}</div></div>
   <div class="grid" style="margin:16px 0">
     <div class="card kpi"><div class="l">คะแนนความประพฤติ</div><div class="v">${d.score}</div><div class="s">ฐาน 100 · เพิ่ม +${d.plus} · หัก −${d.minus}</div></div>
     <div class="card kpi"><div class="l">ผลรับรองความประพฤติ</div><div class="v" style="font-size:20px">${esc(d.cert)}</div><div class="s">${d.certOk?'ออกหนังสือรับรองได้':'ไม่ออกหนังสือรับรอง'}</div></div>
@@ -982,7 +1046,7 @@ function gradeStudentHtml(r, focusTerm){
 }
 
 /* ===== พิมพ์รายงานผลการเรียน ===== */
-function gPrintWin(w, title, pages, landscape){
+function gPrintWin(w, title, pages, landscape, css){
   if(!w){ toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ — อนุญาตป๊อปอัปสำหรับเว็บนี้แล้วลองใหม่', true); return; }
   const W=landscape?'297mm':'210mm', H=landscape?'210mm':'297mm';
   w.document.open();
@@ -1002,6 +1066,7 @@ function gPrintWin(w, title, pages, landscape){
   .ft{margin-top:8px;border-top:1px solid #8A8A8A;padding-top:3px;font-size:11px;color:#444;display:flex;justify-content:space-between;gap:8px}
   .box{border:1px solid #8A8A8A;border-radius:6px;padding:5px 9px;min-height:46px}
   thead{display:table-header-group}tr{page-break-inside:avoid}
+  ${css||''}
   @media print{html,body{background:#fff;margin:0;padding:0}.pg{margin:0;box-shadow:none}.noprint{display:none}}
   .noprint{position:fixed;top:10px;right:10px}.noprint button{font:inherit;padding:8px 18px;border-radius:8px;border:0;background:#12245A;color:#fff;cursor:pointer}</style></head>
   <body><div class="noprint"><button onclick="print()">🖨 พิมพ์</button></div>${pages.join('')}<script>
@@ -1597,7 +1662,7 @@ async function aData(){
   $('naSave').onclick=async()=>{ if(!$('naS').value) return toast('ไม่มีนักเรียนที่ต้องตั้งรหัส', true); const r=await run(api('setStudentAuth',{ student_id:$('naS').value, nid:$('naN').value, dob:$('naD').value, parent_phone:$('naP').value })); if(r){ toast('ตั้งรหัสเข้าระบบให้ '+r.name+' แล้ว'); aData(); } };
   $('aT').value = S.init.term;
   $('dSync').onclick=async()=>{ const r=await run(api('studentsSync')); if(r){ S.stu=null; S.init=await api('init'); toast('รายชื่อ '+r.total+' คน · เพิ่มใหม่ '+r.added+' · '+Object.entries(r.status).map(([k,v])=>k+' '+v).join(' · ')); } };
-  $('dDmc').onclick=async()=>{ if(!confirm('นำเข้าเบอร์ผู้ปกครองและรหัสเข้าระบบนักเรียนจากชีต DMC แล้วลบชีต DMC ทิ้ง?')) return; const r=await run(api('importDMC')); if(r){ S.stu=null; modal(`<h2 style="font-size:20px">นำเข้าข้อมูลเสริมแล้ว</h2><p>อัปเดต ${r.updated} คน · ไม่พบในทะเบียน ${r.notInRegistry} คน · ไม่มีเลขบัตร/วันเกิด ${r.noAuth} คน</p><p class="small">นักเรียนปัจจุบันที่ยังเข้าระบบไม่ได้: <b>${r.activeWithoutLogin}</b> คน (ตั้งรหัสรายคนได้ด้านล่าง)${r.sheetRemoved?' · ลบชีต DMC แล้ว':''}</p><div style="text-align:right"><button type="button" class="btn pri" data-close>ตกลง</button></div>`, true); } };
+  $('dDmc').onclick=async()=>{ if(!confirm('นำเข้าเบอร์ผู้ปกครอง รหัสเข้าระบบนักเรียน วันเกิด และชื่อบิดา–มารดา (สำหรับใบรับรองความประพฤติ) จากชีต DMC แล้วลบชีต DMC ทิ้ง?')) return; const r=await run(api('importDMC')); if(r){ S.stu=null; modal(`<h2 style="font-size:20px">นำเข้าข้อมูลเสริมแล้ว</h2><p>อัปเดต ${r.updated} คน · ไม่พบในทะเบียน ${r.notInRegistry} คน · ไม่มีเลขบัตร/วันเกิด ${r.noAuth} คน</p><p class="small">นักเรียนปัจจุบันที่ยังเข้าระบบไม่ได้: <b>${r.activeWithoutLogin}</b> คน (ตั้งรหัสรายคนได้ด้านล่าง)${r.sheetRemoved?' · ลบชีต DMC แล้ว':''}</p><div style="text-align:right"><button type="button" class="btn pri" data-close>ตกลง</button></div>`, true); } };
   $('dOpen').onclick=async()=>{ if(!confirm('นำเข้ายอดคะแนนยกมาจากชีต "ยอดยกมา"?')) return; const r=await run(api('importOpening')); if(r){ S.stu=null; toast('เพิ่มยอดยกมา '+r.added+' คน'); } };
   $('dPull').onclick=async()=>{ const r=await run(api('attendancePull')); if(r){ S.stu=null; toast(r.map(x=>x.year+'/'+x.term+': '+(x.error?'ผิดพลาด':x.students+' คน '+x.days+' วัน')).join(' · ')); aData(); } };
   $('aSave').onclick=async()=>{ if(await run(api('attendanceSourceSave',{ year:$('aY').value, term:$('aT').value, file_id:$('aF').value }))){ toast('บันทึกแล้ว'); aData(); } };

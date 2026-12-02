@@ -49,7 +49,9 @@ function importDMC_(by, removeSheet) {
   var v = s.getDataRange().getValues(), h = v[0].map(function (x) { return String(x).trim(); });
   var c = function (n) { return h.indexOf(n); };
   var I = { id: c('รหัสนักเรียน'), nid: c('เลขประจำตัวประชาชน'), dob: c('วันเกิด'),
-            pph: c('หมายเลขโทรศัพท์ของผู้ปกครอง'), mph: c('หมายเลขโทรศัพท์ของมารดา'), fph: c('หมายเลขโทรศัพท์ของบิดา') };
+            pph: c('หมายเลขโทรศัพท์ของผู้ปกครอง'), mph: c('หมายเลขโทรศัพท์ของมารดา'), fph: c('หมายเลขโทรศัพท์ของบิดา'),
+            fpre: c('คำนำหน้าชื่อบิดา'), ffn: c('ชื่อบิดา'), fln: c('นามสกุลบิดา'), mpre: c('คำนำหน้าชื่อมารดา'), mfn: c('ชื่อมารดา'), mln: c('นามสกุลมารดา') };
+  var person = function (row, p, f, l) { var n = (get(row, p) + get(row, f)).trim(); return n ? (n + ' ' + get(row, l)).trim() : ''; };
   if (I.id < 0) throw err_('INPUT', 'ชีต DMC ไม่มีคอลัมน์ "รหัสนักเรียน"');
   var get = function (row, k) { return I[k] >= 0 ? str_(row[I[k]]) : ''; };
   var cur = {}; rows_('Students').forEach(function (r) { cur[r.student_id] = r; });
@@ -62,10 +64,15 @@ function importDMC_(by, removeSheet) {
     if (!cur[id]) { noMatch++; continue; }
     var nid = I.nid >= 0 ? nid_(row[I.nid]) : '', dob = I.dob >= 0 ? normDob_(row[I.dob]) : '';
     var auth = (nid.length === 13 && dob) ? studentAuthHash_(nid, dob) : '';
+    var keep = function (k) { return splitList_(cur[id].edited_fields).indexOf(k) >= 0; };
     if (!auth) noAuth++;
     upd.push(Object.assign({}, cur[id], {
       parent_phone: get(row, 'pph') || get(row, 'mph') || get(row, 'fph') || cur[id].parent_phone,
-      nid_last4: nid ? nid.slice(-4) : cur[id].nid_last4, auth_hash: auth || cur[id].auth_hash, dmc_at: stamp
+      nid_last4: nid ? nid.slice(-4) : cur[id].nid_last4, auth_hash: auth || cur[id].auth_hash, dmc_at: stamp,
+      // ใช้ในใบรับรองความประพฤติ — ไม่ทับค่าที่แก้ในระบบ (edited_fields)
+      dob: keep('dob') ? cur[id].dob : (dob || cur[id].dob),
+      father_name: keep('father_name') ? cur[id].father_name : (person(row, 'fpre', 'ffn', 'fln') || cur[id].father_name),
+      mother_name: keep('mother_name') ? cur[id].mother_name : (person(row, 'mpre', 'mfn', 'mln') || cur[id].mother_name)
     }));
   }
   lock_(function () { updateRows_('Students', upd); });
