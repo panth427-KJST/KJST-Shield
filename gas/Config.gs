@@ -97,6 +97,8 @@ var SCHEMA = {
   // ผลการเรียนจาก KJST e-Score (ซิงก์หลังประกาศผล) groups/subjects เป็น JSON
   GradeTerm: { file: 'DATA', cols: ['term', 'grade', 'student_id', 'room', 'no', 'name', 'gpa', 'gp_sum', 'cr_sum', 'cr_reg', 'cr_get', 'n_0', 'n_r', 'n_ms',
                                     'rank_room', 'rank_room_n', 'rank_grade', 'rank_grade_n', 'act', 'act_fail', 'min_time', 'groups', 'subjects', 'published_at', 'synced_at'] },
+  // สถิติคะแนนความประพฤติรายปี/รายระดับชั้น (ตัวเลขรวม ไม่มีรายชื่อ) — บันทึกตอนเริ่มปีการศึกษาใหม่
+  BehaviorYearStats: { file: 'DATA', cols: ['year', 'grade', 'n', 'avg', 'ded', 'le70', 'events', 'full', 'b50_69', 'b30_49', 'b_lt30', 'sev_5', 'sev_10', 'sev_15_25', 'sev_30', 'saved_at'] },
   StudentHistory: { file: 'DATA', cols: ['year', 'student_id', 'name', 'grade', 'room', 'status'] }
 };
 

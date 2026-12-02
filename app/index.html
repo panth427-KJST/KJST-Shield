@@ -367,10 +367,83 @@ async function pDashboard(){
     ${attTodayCard(d.attToday)}
     ${dressCard(d.dress, d.today)}
     ${d.hasMyClass?`<div class="note">รายชื่อนักเรียนที่ต้องติดตาม ขาด ลา สาย และผิดระเบียบ ดูได้ที่เมนู <a href="#" data-goto="myclass"><b>ชั้นเรียนของฉัน</b></a></div>`:''}
+    <div class="card" id="bstats"><h2>สถิติคะแนนความประพฤติย้อนหลัง</h2><div class="empty">กำลังโหลด…</div></div>
     <div class="card"><h2>ข้อมูลย้อนหลังรายปีการศึกษา</h2><div id="hist" class="empty">กำลังโหลด…</div></div>`;
+  api('behStats').then(b=>{ S.bstats=b; if(S.page==='dashboard'&&$('bstats')) $('bstats').innerHTML=bsCard(b); }).catch(e=>{ if($('bstats')) $('bstats').innerHTML='<h2>สถิติคะแนนความประพฤติย้อนหลัง</h2><div class="empty">โหลดไม่สำเร็จ: '+esc(e.message)+'</div>'; });
   api('history').then(h=>{ if(S.page!=='dashboard'||!$('hist')) return; $('hist').className=''; $('hist').innerHTML = `<div class="tw"><table><tr><th>ปีการศึกษา</th><th class="n">นักเรียน</th><th class="n">อัตรามาเรียน</th><th class="n">ครั้งที่หัก</th><th class="n">ครั้งที่เพิ่ม</th><th class="n">SHIELD</th></tr>
     ${h.map(y=>`<tr><td><b>${esc(y.year)}</b> ${y.current?'<span class="pill lv0">ปัจจุบัน</span>':''}</td><td class="n">${y.students==null?'-':fmt(y.students)}</td><td class="n">${y.attRate==null?'-':y.attRate+'%'}</td><td class="n">${fmt(y.minus)}</td><td class="n">${fmt(y.plus)}</td><td class="n">${y.shield==null?'-':y.shield+'%'}</td></tr>`).join('')}</table></div>`; }).catch(()=>{});
 }
+/* ===== สถิติคะแนนความประพฤติย้อนหลัง (ส่วนล่างแดชบอร์ด) ===== */
+const BS_YC=['#A9B4D0','#5B78C0','#12245A'];
+const BS_SCOPE={ all:{ t:'ทั้งโรงเรียน', f:()=>true }, low:{ t:'ม.ต้น', f:g=>/ม\.[123]$/.test(g) }, up:{ t:'ม.ปลาย', f:g=>/ม\.[456]$/.test(g) } };
+const bsPct=(a,b)=>b?Math.round(a/b*1000)/10:0;
+function bsSum(grades){
+  const k=['n','ded','le70','events','full','b50_69','b30_49','b_lt30','sev_5','sev_10','sev_15_25','sev_30'], t={sum:0};
+  k.forEach(x=>t[x]=0);
+  grades.forEach(g=>{ k.forEach(x=>t[x]+=Number(g[x])||0); t.sum+=(Number(g.avg)||0)*(Number(g.n)||0); });
+  t.avg=t.n?Math.round(t.sum/t.n*10)/10:0; return t;
+}
+function bsCard(data){
+  const sc=BS_SCOPE[S.bsScope||'all'], Y=data.map(y=>y.year), yc=i=>BS_YC[BS_YC.length-data.length+i];
+  const per=data.map(y=>({ y:y.year, cur:y.current, g:y.grades.filter(x=>sc.f(x.grade)) }));
+  const tot=per.map(p=>bsSum(p.g));
+  const grades=[...new Set(per.flatMap(p=>p.g.map(x=>x.grade)))].sort((a,b)=>a.localeCompare(b,'th'));
+  const L=tot.length-1, num=v=>Number.isInteger(v)?fmt(v):v;
+  const kpi=(title,vals,unit,note,lowGood,isInt)=>{ const d=Math.round((vals[L]-(vals[L-1]??vals[L]))*10)/10, good=(d<0)===lowGood;
+    return `<div class="card kpi" style="box-shadow:none;border:1px solid var(--line)"><div class="l">${title}</div>
+      <div style="display:flex;align-items:flex-end;gap:16px;margin:6px 0">${vals.map((v,i)=>`<div><div class="xs muted">${esc(Y[i])}</div><div style="font-weight:700;font-size:${i===L?'24px':'16px'};color:${i===L?'var(--navy)':'var(--muted)'}">${isInt?fmt(v):v}${unit}</div></div>`).join('')}</div>
+      ${L?`<div class="xs" style="font-weight:600;color:${d===0?'var(--muted)':good?'#1F7A4D':'#A33A1E'}">${d<0?'▼':d>0?'▲':'•'} ${isInt?fmt(Math.abs(d)):Math.abs(d)}${unit==='%'?' จุด':unit} จากปี ${esc(Y[L-1])} <span class="muted" style="font-weight:400">· ${note}</span></div>`:''}</div>`; };
+  const leg=`<div style="display:flex;gap:12px;font-size:13px">${Y.map((y,i)=>`<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:12px;height:12px;border-radius:3px;background:${yc(i)};display:inline-block"></i>${esc(y)}</span>`).join('')}</div>`;
+  // กราฟแท่ง ≤70
+  const W=560,B=220,top=20,Lx=40, gw=(W-Lx-10)/Math.max(grades.length,1), bw=Math.min(18,(gw-16)/Y.length);
+  const mx=Math.max(10,Math.ceil(Math.max(...per.flatMap(p=>p.g.map(x=>bsPct(x.le70,x.n))))/10)*10);
+  let bars=''; grades.forEach((g,i)=>{ const x0=Lx+i*gw+(gw-bw*Y.length-2*(Y.length-1))/2;
+    per.forEach((p,j)=>{ const r=p.g.find(x=>x.grade===g); if(!r) return; const v=bsPct(r.le70,r.n), h=v/mx*(B-top), x=x0+j*(bw+2);
+      bars+=`<rect x="${x.toFixed(1)}" y="${(B-h).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="3" fill="${yc(j)}"><title>${esc(g)} ปี ${esc(p.y)}: ${r.le70} คน (${v}%)</title></rect>`+(j===L?`<text x="${(x+bw/2).toFixed(1)}" y="${(B-h-4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#12245A">${Math.round(v)}</text>`:''); });
+    bars+=`<text x="${(Lx+i*gw+gw/2).toFixed(0)}" y="${B+18}" text-anchor="middle" font-size="13" fill="#3A4152">${esc(g)}</text>`; });
+  const gridA=[0,.25,.5,.75,1].map(f=>{ const v=Math.round(mx*f), yy=(B-v/mx*(B-top)).toFixed(1); return `<line x1="${Lx}" x2="${W-6}" y1="${yy}" y2="${yy}" stroke="#ECE6D6"></line><text x="${Lx-6}" y="${+yy+4}" text-anchor="end" font-size="11" fill="#5A6275">${v}%</text>`; }).join('');
+  const chartA=`<svg viewBox="0 0 ${W} 250" width="100%" role="img" aria-label="ร้อยละนักเรียนคะแนนไม่เกิน 70 แยกระดับชั้น">${gridA}${bars}</svg>`;
+  // จุดคะแนนเฉลี่ย
+  const allAvg=per.flatMap(p=>p.g.map(x=>Number(x.avg))), lo=Math.min(60,Math.floor(Math.min(...allAvg,100)/10)*10), hi=100, B2=210;
+  const yv=v=>B2-(v-lo)/(hi-lo)*(B2-20); let dots='';
+  grades.forEach((g,i)=>{ const cx=(Lx+6+i*gw+gw/2).toFixed(0), pts=per.map((p,j)=>{ const r=p.g.find(x=>x.grade===g); return r?{j,v:Number(r.avg),y:p.y}:null; }).filter(Boolean);
+    if(pts.length>1) dots+=`<line x1="${cx}" x2="${cx}" y1="${Math.min(...pts.map(p=>yv(p.v))).toFixed(1)}" y2="${Math.max(...pts.map(p=>yv(p.v))).toFixed(1)}" stroke="#CFC7B0" stroke-width="3"></line>`;
+    pts.forEach(p=>dots+=`<circle cx="${cx}" cy="${yv(p.v).toFixed(1)}" r="${p.j===L?7:5.5}" fill="${yc(p.j)}" stroke="#FFFFFF" stroke-width="1.5"><title>${esc(g)} ปี ${esc(p.y)}: เฉลี่ย ${p.v}</title></circle>`);
+    const last=pts.find(p=>p.j===L); if(last) dots+=`<text x="${+cx+11}" y="${(yv(last.v)+4).toFixed(1)}" font-size="11" font-weight="600" fill="#12245A">${Math.round(last.v)}</text>`;
+    dots+=`<text x="${cx}" y="${B2+20}" text-anchor="middle" font-size="13" fill="#3A4152">${esc(g)}</text>`; });
+  const gridC=[lo,lo+(hi-lo)/2,hi].map(v=>{ const yy=yv(v).toFixed(1); return `<line x1="${Lx+6}" x2="${W-6}" y1="${yy}" y2="${yy}" stroke="#ECE6D6"></line><text x="${Lx}" y="${+yy+4}" text-anchor="end" font-size="11" fill="#5A6275">${v}</text>`; }).join('');
+  const chartC=`<svg viewBox="0 0 ${W} 240" width="100%" role="img" aria-label="คะแนนความประพฤติเฉลี่ยแยกระดับชั้น">${gridC}${dots}</svg>`;
+  // แถบช่วงคะแนน
+  const BANDS=[['full','100 ขึ้นไป','#12245A'],['b70','70–95','#5B78C0'],['b50_69','50–69 พอใช้','#C9A227'],['b30_49','30–49 ควรปรับปรุง','#D9822B'],['b_lt30','ต่ำกว่า 30 ไม่ออกหนังสือ','#8E1F1F']];
+  const bandRows=tot.map((t,i)=>{ const v={...t, b70:t.n-t.full-t.b50_69-t.b30_49-t.b_lt30};
+    return `<div style="display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center"><b style="color:var(--navy)">${esc(Y[i])}</b><div><div style="display:flex;height:24px;border-radius:6px;overflow:hidden;background:#F4F0E4">${BANDS.map(([k,l,c])=>v[k]?`<i title="${l}: ${fmt(v[k])} คน (${bsPct(v[k],t.n)}%)" style="display:block;width:${v[k]/t.n*100}%;background:${c}"></i>`:'').join('')}</div>
+      <div class="xs muted" style="margin-top:3px">100 ขึ้นไป ${bsPct(t.full,t.n)}% · ต่ำกว่า 70 ${bsPct(t.b50_69+t.b30_49+t.b_lt30,t.n)}% · ${fmt(t.n)} คน</div></div></div>`; }).join('');
+  const SEV=[['sev_5','5 คะแนน','#9FB0D6'],['sev_10','10 คะแนน','#5B78C0'],['sev_15_25','15–25 คะแนน','#C9A227'],['sev_30','30 ขึ้นไป (ร้ายแรง)','#8E1F1F']];
+  const mxE=Math.max(1,...tot.map(t=>t.events));
+  const sevRows=tot.map((t,i)=>`<div style="display:grid;grid-template-columns:52px 1fr 130px;gap:10px;align-items:center"><b style="color:var(--navy)">${esc(Y[i])}</b><div style="display:flex;height:20px;border-radius:5px;overflow:hidden;background:#F4F0E4">${SEV.map(([k,l,c])=>t[k]?`<i title="${l}: ${fmt(t[k])} ครั้ง" style="display:block;width:${t[k]/mxE*100}%;background:${c}"></i>`:'').join('')}</div><span class="small" style="text-align:right">${fmt(t.events)} ครั้ง · <span style="color:#8E1F1F">ร้ายแรง ${fmt(t.sev_30)}</span></span></div>`).join('');
+  const lg=arr=>`<div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px">${arr.map(([,l,c])=>`<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:12px;height:12px;border-radius:3px;background:${c};display:inline-block"></i>${l}</span>`).join('')}</div>`;
+  // ตาราง
+  const rowsT=[...grades,'รวม'].map(g=>{ const isT=g==='รวม';
+    return `<tr${isT?' style="font-weight:700;background:#FBF8F1"':''}><td>${esc(g)}</td>${per.map((p,i)=>{ const r=isT?tot[i]:p.g.find(x=>x.grade===g); if(!r) return '<td class="n">-</td><td class="n">-</td><td class="n">-</td>';
+      const v=bsPct(r.le70,r.n); return `<td class="n">${r.avg}</td><td class="n">${fmt(r.le70)}</td><td class="n" style="${v>=25?'color:#A33A1E;font-weight:700':''}">${v}</td>`; }).join('')}</tr>`; }).join('');
+  const sb=k=>`<button type="button" class="btn sm${(S.bsScope||'all')===k?' pri':''}" data-bscope="${k}">${BS_SCOPE[k].t}</button>`;
+  return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:14px"><div><h2 style="margin:0">สถิติคะแนนความประพฤติย้อนหลัง</h2>
+      <div class="small muted">ปีการศึกษา ${esc(Y[0])}–${esc(Y[L])} · ปี ${esc(Y[L])} คำนวณจากข้อมูลปัจจุบันทั้งปี (ยอดยกมาภาค 1 + การบันทึกใน KJST Shield)</div></div>
+      <div style="display:flex;gap:6px" role="group" aria-label="ขอบเขต">${sb('all')}${sb('low')}${sb('up')}</div></div>
+    <div class="grid">${kpi('คะแนนความประพฤติเฉลี่ย',tot.map(t=>t.avg),'','สูงขึ้น = ดีขึ้น',false)}${kpi('นักเรียนคะแนนไม่เกิน 70',tot.map(t=>bsPct(t.le70,t.n)),'%','ตัวชี้วัดในตารางสรุปเดิม',true)}
+      ${kpi('นักเรียนที่ถูกหักคะแนน',tot.map(t=>bsPct(t.ded,t.n)),'%','อย่างน้อย 1 ครั้ง',true)}${kpi('จำนวนครั้งที่หักคะแนน (ครั้ง)',tot.map(t=>t.events),'','ทั้งปีการศึกษา',true,true)}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px;margin-top:14px">
+      <div class="card" style="box-shadow:none;border:1px solid var(--line)"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><h3 style="margin:0;font-size:16px">ร้อยละนักเรียนคะแนนไม่เกิน 70 แยกระดับชั้น</h3>${leg}</div>${chartA}</div>
+      <div class="card" style="box-shadow:none;border:1px solid var(--line)"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><h3 style="margin:0;font-size:16px">คะแนนเฉลี่ยแยกระดับชั้น</h3>${leg}</div>${chartC}</div>
+      <div class="card" style="box-shadow:none;border:1px solid var(--line);display:flex;flex-direction:column;gap:12px"><h3 style="margin:0;font-size:16px">สัดส่วนนักเรียนตามช่วงคะแนน</h3>${bandRows}${lg(BANDS)}</div>
+      <div class="card" style="box-shadow:none;border:1px solid var(--line);display:flex;flex-direction:column;gap:12px"><h3 style="margin:0;font-size:16px">จำนวนครั้งที่หักคะแนน แยกตามขนาดการหัก</h3>${sevRows}${lg(SEV)}
+        <p class="xs muted" style="margin:0">ข้อมูลระบบเดิมไม่ได้บันทึกประเภทพฤติกรรม จึงจัดกลุ่มตามจำนวนคะแนนที่หักแต่ละครั้ง</p></div>
+    </div>
+    <div class="card" style="box-shadow:none;border:1px solid var(--line);margin-top:14px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px"><h3 style="margin:0;font-size:16px">ตารางสรุปคะแนนความประพฤติรายระดับชั้น</h3><span class="xs muted">ตัวแดง = ตั้งแต่ร้อยละ 25</span></div>
+      <div class="tw"><table><tr><th rowspan="2">ระดับชั้น</th>${Y.map(y=>`<th colspan="3" style="text-align:center">ปีการศึกษา ${esc(y)}</th>`).join('')}</tr>
+        <tr>${Y.map(()=>'<th class="n">คะแนนเฉลี่ย</th><th class="n">≤ 70 (คน)</th><th class="n">ร้อยละ</th>').join('')}</tr>${rowsT}</table></div></div>`;
+}
+
 function hbars(arr, color, unit){
   if(!arr||!arr.length) return '<div class="empty" style="padding:14px">ไม่มีข้อมูล</div>';
   const mx=Math.max(1,...arr.map(a=>a.n));
@@ -1561,6 +1634,7 @@ document.addEventListener('click', e=>{
     return pGrades(v, k); }
   const gsr=t.closest('[data-gsid]'); if(gsr){ GR.sid=gsr.dataset.gsid; GR.sroom=GR.key; return pGrades('student'); }
   const gp=t.closest('[data-gprint]'); if(gp) return gPrint(gp.dataset.gprint);
+  const bsb=t.closest('[data-bscope]'); if(bsb){ S.bsScope=bsb.dataset.bscope; if(S.bstats&&$('bstats')) $('bstats').innerHTML=bsCard(S.bstats); return; }
   const sr=t.closest('[data-sid]'); if(sr && (!t.closest('button') || t.closest('button')===sr)) return openStudent(sr.dataset.sid);
   const v=t.closest('[data-void]'); if(v) return voidScore(v.dataset.void);
   const c=t.closest('[data-care]'); if(c) return careUpdate(c.dataset.care);

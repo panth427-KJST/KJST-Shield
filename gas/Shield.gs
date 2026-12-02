@@ -66,6 +66,7 @@ function newYear_(u, p) {
         return { year: cur, student_id: s.student_id, name: fullName_(s), grade: s.grade, room: s.room, status: s.status };
       }));
     }
+    try { behSnapshot_(cur); } catch (e) { audit_(by, 'behSnapshotError', e.message); }
     setCfg_('YEAR', ny); setCfg_('TERM', '1');
     var ys = splitList_(cfg_('YEARS')); if (ys.indexOf(ny) < 0) ys.push(ny);
     setCfg_('YEARS', ys.join(','));
