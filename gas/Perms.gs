@@ -4,7 +4,7 @@
 
 function permTable_() {
   if (MEMO_._perm) return MEMO_._perm;
-  var c = cache_().get('PERM_TABLE');
+  var key = permKey_(), c = cache_().get(key);
   if (c) { MEMO_._perm = JSON.parse(c); return MEMO_._perm; }
   var t = {}, seed = {};
   PERMISSIONS_SEED.forEach(function (p) { seed[p[0]] = p; });
@@ -21,11 +21,13 @@ function permTable_() {
     if (t[p[0]]) return;
     t[p[0]] = ROLES.filter(function (role, i) { return p[2 + i] === 1; });
   });
-  cache_().put('PERM_TABLE', JSON.stringify(t), 600);
+  cache_().put(key, JSON.stringify(t), 600);
   MEMO_._perm = t;
   return t;
 }
-function clearPermCache_() { cache_().remove('PERM_TABLE'); delete MEMO_._perm; }
+/** คีย์แคชเปลี่ยนเมื่อโค้ดเพิ่มสิทธิ์/บทบาทใหม่ → deploy แล้วเห็นสิทธิ์ใหม่ทันที ไม่ต้องรอแคชหมดอายุ */
+function permKey_() { return 'PERM_TABLE_' + PERMISSIONS_SEED.map(function (p) { return p[0]; }).join(',').length + '_' + PERMISSIONS_SEED.length + '_' + ROLES.length; }
+function clearPermCache_() { cache_().remove(permKey_()); delete MEMO_._perm; }
 
 function can_(u, action) {
   if (!u || u.kind !== 'staff') return false;
