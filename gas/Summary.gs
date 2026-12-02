@@ -298,12 +298,20 @@ function history_() {
   set[cur] = 1;
   var stats = rows_('AttendanceStats'), beh = rows_('BehaviorLog'), hist = rows_('StudentHistory');
   stats.forEach(function (a) { if (a.year) set[a.year] = 1; });
+  // สถิติคะแนนความประพฤติรายปี (ปีที่ผ่านมาจากไฟล์ระบบเดิม/BehaviorYearStats, ปีปัจจุบันรวมครั้งที่หักภาค 1 จากระบบเดิม)
+  var bst = {}; try { bst = behYearStored_(); } catch (e) {}
+  var sumG = function (o, k) { return Object.keys(o).reduce(function (a, g) { return a + num_(o[g][k]); }, 0); };
   return Object.keys(set).sort().map(function (y) {
-    var P = 0, D = 0, minus = 0, plus = 0;
+    var P = 0, D = 0, minus = 0, plus = 0, src = '';
     stats.forEach(function (a) { if (a.year !== y) return; P += num_(a.present) + num_(a.official) + num_(a.late); D += num_(a.days); });
     beh.forEach(function (b) { if (b.year !== y || b.status === 'void' || b.item_id === 'OPEN') return; if (num_(b.points) < 0) minus++; else plus++; });
     var n = y === cur ? summary_().length : hist.filter(function (h) { return h.year === y; }).length;
-    return { year: y, current: y === cur, students: n || null, attRate: D ? round1_(P / D * 100) : null, minus: minus, plus: plus,
+    if (y === cur) {
+      try { minus = behYearLive_(y).reduce(function (a, x) { return a + x.events; }, 0); } catch (e) {}
+    } else if (bst[y] && !minus && !plus) {
+      minus = sumG(bst[y], 'events'); plus = null; n = n || sumG(bst[y], 'n'); src = 'ระบบเดิม';
+    }
+    return { year: y, current: y === cur, students: n || null, attRate: D ? round1_(P / D * 100) : null, minus: minus, plus: plus, src: src,
              shield: shieldCalc_(y, y === cur ? summary_() : null).overall };
   });
 }
