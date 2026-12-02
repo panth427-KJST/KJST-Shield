@@ -6,10 +6,15 @@ function permTable_() {
   if (MEMO_._perm) return MEMO_._perm;
   var c = cache_().get('PERM_TABLE');
   if (c) { MEMO_._perm = JSON.parse(c); return MEMO_._perm; }
-  var t = {};
+  var t = {}, seed = {};
+  PERMISSIONS_SEED.forEach(function (p) { seed[p[0]] = p; });
   rows_('Permissions').forEach(function (r) {
     if (!r.action) return;
-    t[r.action] = ROLES.filter(function (role) { return bool_(r[role]); });
+    // ช่องว่าง (เช่น คอลัมน์บทบาทที่เพิ่มใหม่) → ใช้ค่าตั้งต้นจาก PERMISSIONS_SEED
+    t[r.action] = ROLES.filter(function (role, i) {
+      var v = String(r[role] === undefined ? '' : r[role]).trim();
+      return v === '' ? !!(seed[r.action] && seed[r.action][2 + i] === 1) : bool_(v);
+    });
   });
   // action ใหม่ที่ยังไม่มีในชีต Permissions → ใช้ค่าตั้งต้นจาก PERMISSIONS_SEED
   PERMISSIONS_SEED.forEach(function (p) {
@@ -35,10 +40,10 @@ function need_(u, action) {
   if (!can_(u, action)) throw err_('PERM', 'ไม่มีสิทธิ์ใช้งานส่วนนี้');
 }
 
-/** ขอบเขตข้อมูล: ผู้บริหาร แอดมินบันทึกคะแนน ผู้ดูแลระบบ = ทั้งโรงเรียน, หัวหน้าระดับ = ชั้นของตน, ครูที่ปรึกษา = ห้องของตน */
+/** ขอบเขตข้อมูล: ผู้บริหาร งานกิจการนักเรียน แอดมินบันทึกคะแนน ผู้ดูแลระบบ = ทั้งโรงเรียน, หัวหน้าระดับ = ชั้นของตน, ครูที่ปรึกษา = ห้องของตน */
 function scope_(u) {
   if (u.kind !== 'staff') return { all: false, grades: [], rooms: [] };
-  var all = u.roles.some(function (r) { return r === 'executive' || r === 'score_admin' || r === 'sysadmin'; });
+  var all = u.roles.some(function (r) { return r === 'executive' || r === 'affairs' || r === 'score_admin' || r === 'sysadmin'; });
   return {
     all: all,
     grades: u.roles.indexOf('head') >= 0 ? u.grades : [],

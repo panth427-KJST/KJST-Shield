@@ -12,9 +12,13 @@ function setup() {
   delete MEMO_._cfg;
 
   var perm = {}; rows_('Permissions').forEach(function (r) { perm[r.action] = 1; });
-  append_('Permissions', PERMISSIONS_SEED.filter(function (r) { return !perm[r[0]]; }).map(function (r) {
-    return { action: r[0], label: r[1], executive: r[2] ? 'TRUE' : 'FALSE', head: r[3] ? 'TRUE' : 'FALSE', advisor: r[4] ? 'TRUE' : 'FALSE', score_admin: r[5] ? 'TRUE' : 'FALSE', sysadmin: r[6] ? 'TRUE' : 'FALSE' };
-  }));
+  var seedRow = function (r) { var o = { action: r[0], label: r[1] }; ROLES.forEach(function (role, i) { o[role] = r[2 + i] ? 'TRUE' : 'FALSE'; }); return o; };
+  append_('Permissions', PERMISSIONS_SEED.filter(function (r) { return !perm[r[0]]; }).map(seedRow));
+  // เติมช่องว่างของบทบาทที่เพิ่มใหม่ (เช่น affairs) ด้วยค่าตั้งต้น
+  var seedBy = {}; PERMISSIONS_SEED.forEach(function (r) { seedBy[r[0]] = seedRow(r); });
+  var fill = rows_('Permissions').filter(function (r) { return seedBy[r.action] && ROLES.some(function (k) { return String(r[k]).trim() === ''; }); })
+    .map(function (r) { ROLES.forEach(function (k) { if (String(r[k]).trim() === '') r[k] = seedBy[r.action][k]; }); return r; });
+  if (fill.length) updateRows_('Permissions', fill);
   clearPermCache_();
 
   if (!rows_('ScoreItems').length) {

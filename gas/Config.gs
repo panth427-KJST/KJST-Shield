@@ -58,7 +58,7 @@ var SCHEMA = {
            'shield_role', 'grade_scope', 'room_scope', 'shield_active', 'assigned_by', 'assigned_at', 'last_login', 'note'],
     gold: ['shield_role', 'grade_scope', 'room_scope', 'shield_active', 'assigned_by', 'assigned_at', 'last_login', 'note']
   },
-  Permissions: { file: 'SYSTEM', cols: ['action', 'label', 'executive', 'head', 'advisor', 'score_admin', 'sysadmin'] },
+  Permissions: { file: 'SYSTEM', cols: ['action', 'label', 'executive', 'head', 'advisor', 'score_admin', 'sysadmin', 'affairs'] },
   ScoreItems: { file: 'SYSTEM', cols: ['item_id', 'type', 'category', 'item_name', 'points', 'guidance', 'is_severe', 'active', 'sort_order', 'updated_by', 'updated_at'] },
   CertRules: { file: 'SYSTEM', cols: ['min_score', 'max_score', 'label', 'issue_cert', 'sort_order'] },
   RulesLog: { file: 'SYSTEM', cols: ['at', 'by', 'table', 'key', 'field', 'old_value', 'new_value'] },
@@ -101,30 +101,31 @@ var SCHEMA = {
 };
 
 /** บทบาทและชื่อภาษาไทย */
-var ROLES = ['executive', 'head', 'advisor', 'score_admin', 'sysadmin'];
+var ROLES = ['executive', 'head', 'advisor', 'score_admin', 'sysadmin', 'affairs'];
 var ROLE_TH = {
   executive: 'ผู้บริหาร', head: 'หัวหน้าระดับ', advisor: 'ครูที่ปรึกษา',
-  score_admin: 'แอดมินบันทึกคะแนน', sysadmin: 'ผู้ดูแลระบบ', student: 'นักเรียน/ผู้ปกครอง'
+  score_admin: 'แอดมินบันทึกคะแนน', sysadmin: 'ผู้ดูแลระบบ', affairs: 'งานกิจการนักเรียน', student: 'นักเรียน/ผู้ปกครอง'
 };
 
-/** ตารางสิทธิ์ตั้งต้น: action, label, executive, head, advisor, score_admin, sysadmin */
+/** ตารางสิทธิ์ตั้งต้น: action, label, executive, head, advisor, score_admin, sysadmin, affairs
+ *  affairs = ครูและเจ้าหน้าที่กลุ่มบริหารงานกิจการนักเรียน (แอดมินกำหนด) เห็นข้อมูลทั้งโรงเรียนเช่นเดียวกับผู้บริหาร */
 var PERMISSIONS_SEED = [
-  ['dashboard.view',  'ดูแดชบอร์ด',                               1, 1, 1, 1, 1],
-  ['student.view',    'ดูข้อมูลนักเรียนรายคน',                     1, 1, 1, 1, 1],
-  ['student.contact', 'เห็นชื่อและเบอร์ผู้ปกครอง',                   1, 1, 1, 0, 1],
-  ['care.record',     'บันทึกติดตาม เยี่ยมบ้าน ส่งต่อ',              0, 1, 1, 0, 0],
-  ['score.record',    'บันทึกเพิ่ม/หักคะแนน',                       0, 0, 0, 1, 1],
-  ['score.void',      'ยกเลิกรายการคะแนน',                         0, 0, 0, 1, 1],
-  ['rules.edit',      'ปรับรายการคะแนนและเกณฑ์ใบรับรอง',            0, 0, 0, 0, 1],
-  ['users.manage',    'ซิงก์และกำหนดบทบาทผู้ใช้',                    0, 0, 0, 0, 1],
-  ['data.import',     'นำเข้า DMC / ดึงข้อมูลเช็กชื่อ / ยอดยกมา',      0, 0, 0, 0, 1],
-  ['settings.manage', 'ตั้งค่าปีการศึกษา ภาคเรียน เกณฑ์เฝ้าระวัง',      0, 0, 0, 0, 1],
-  ['shield.edit',     'บันทึกผลตัวชี้วัด KJST SHIELD',                 0, 0, 0, 0, 1],
-  ['student.edit',    'แก้ไขข้อมูลผู้ปกครองและประเภทนักเรียน',          0, 0, 0, 1, 1],
-  ['score.propose',   'เสนอตัดคะแนน (รอแอดมินอนุมัติ)',                0, 1, 1, 0, 0],
-  ['records.edit',    'แก้ไขข้อมูลการมาเรียน/แต่งกาย/ทรงผมย้อนหลัง',     0, 0, 0, 1, 1],
-  ['grades.view',     'ดูผลการเรียน (KJST e-Score) ตามขอบเขต',           1, 1, 1, 1, 1],
-  ['grades.sync',     'ซิงก์ผลการเรียนจาก KJST e-Score',                0, 0, 0, 1, 1]
+  ['dashboard.view',  'ดูแดชบอร์ด',                               1, 1, 1, 1, 1, 1],
+  ['student.view',    'ดูข้อมูลนักเรียนรายคน',                     1, 1, 1, 1, 1, 1],
+  ['student.contact', 'เห็นชื่อและเบอร์ผู้ปกครอง',                   1, 1, 1, 0, 1, 1],
+  ['care.record',     'บันทึกติดตาม เยี่ยมบ้าน ส่งต่อ',              0, 1, 1, 0, 0, 0],
+  ['score.record',    'บันทึกเพิ่ม/หักคะแนน',                       0, 0, 0, 1, 1, 0],
+  ['score.void',      'ยกเลิกรายการคะแนน',                         0, 0, 0, 1, 1, 0],
+  ['rules.edit',      'ปรับรายการคะแนนและเกณฑ์ใบรับรอง',            0, 0, 0, 0, 1, 0],
+  ['users.manage',    'ซิงก์และกำหนดบทบาทผู้ใช้',                    0, 0, 0, 0, 1, 0],
+  ['data.import',     'นำเข้า DMC / ดึงข้อมูลเช็กชื่อ / ยอดยกมา',      0, 0, 0, 0, 1, 0],
+  ['settings.manage', 'ตั้งค่าปีการศึกษา ภาคเรียน เกณฑ์เฝ้าระวัง',      0, 0, 0, 0, 1, 0],
+  ['shield.edit',     'บันทึกผลตัวชี้วัด KJST SHIELD',                 0, 0, 0, 0, 1, 0],
+  ['student.edit',    'แก้ไขข้อมูลผู้ปกครองและประเภทนักเรียน',          0, 0, 0, 1, 1, 0],
+  ['score.propose',   'เสนอตัดคะแนน (รอแอดมินอนุมัติ)',                0, 1, 1, 0, 0, 0],
+  ['records.edit',    'แก้ไขข้อมูลการมาเรียน/แต่งกาย/ทรงผมย้อนหลัง',     0, 0, 0, 1, 1, 0],
+  ['grades.view',     'ดูผลการเรียน (KJST e-Score) ตามขอบเขต',           1, 1, 1, 1, 1, 1],
+  ['grades.sync',     'ซิงก์ผลการเรียนจาก KJST e-Score',                0, 0, 0, 1, 1, 0]
 ];
 
 /** รายการคะแนนตั้งต้น: id, type, category, name, points, guidance, severe */

@@ -416,7 +416,7 @@ function measDashCard(m){
     <div class="card kpi" style="border:1px solid var(--line)"><div class="l">ทำทัณฑ์บนแล้ว</div><div class="v" style="color:#8E1F1F">${fmt(m.prob)}</div><div class="s">คน · ปีการศึกษานี้</div></div>
     <div class="card kpi" style="border:1px solid var(--line)"><div class="l">ทำบันทึกสัญญาพฤติกรรม</div><div class="v">${fmt(m.contract)}</div><div class="s">คน · ปีการศึกษานี้</div></div></div></div>`;
 }
-function hasMyClass(){ const u=S.init.user; return u.roles.some(r=>['executive','score_admin','sysadmin'].includes(r)) || (u.roles.includes('head')&&u.grades&&u.grades.length) || (u.roles.includes('advisor')&&u.rooms&&u.rooms.length); }
+function hasMyClass(){ const u=S.init.user; return u.roles.some(r=>['executive','affairs','score_admin','sysadmin'].includes(r)) || (u.roles.includes('head')&&u.grades&&u.grades.length) || (u.roles.includes('advisor')&&u.rooms&&u.rooms.length); }
 function attTodayCard(rows){
   if(!rows||!rows.length) return `<div class="card"><h2>การมาเรียนวันนี้</h2><div class="empty">ยังไม่มีข้อมูลเช็กชื่อของวันนี้ (ระบบดึงข้อมูลเวลา 08.30 และ 10.00 น.)</div></div>`;
   const T={rooms:0,total:0,present:0,official:0,leave:0,late:0,absent:0,blank:0}; rows.forEach(r=>Object.keys(T).forEach(k=>T[k]+=r[k]));
@@ -1489,7 +1489,7 @@ async function aUsers(){
       <div style="text-align:right;margin-top:12px"><button type="button" class="btn pri" data-close>ตกลง</button></div>`, true); aUsers(); };
   $('uSeed').onclick=async()=>{ const r=await run(api('usersSeedRoles',{})); if(!r) return; modal(`<h2 style="font-size:20px">ตั้งต้นบทบาท</h2><p>กำหนดบทบาทให้ ${r.updated} คน (เฉพาะคนที่ยังไม่มีบทบาท) · ข้อมูลจาก ${esc(r.source||'-')}</p>${r.unmatched.length?`<div class="note">รหัส/อีเมลที่ไม่พบในรายชื่อผู้ใช้: ${r.unmatched.map(esc).join(', ')}</div>`:''}<div style="text-align:right;margin-top:12px"><button type="button" class="btn pri" data-close>ตกลง</button></div>`, true); aUsers(); };
 }
-const ROLE_TH = { executive:'ผู้บริหาร', head:'หัวหน้าระดับ', advisor:'ครูที่ปรึกษา', score_admin:'แอดมินบันทึกคะแนน', sysadmin:'ผู้ดูแลระบบ' };
+const ROLE_TH = { executive:'ผู้บริหาร', affairs:'งานกิจการนักเรียน', head:'หัวหน้าระดับ', advisor:'ครูที่ปรึกษา', score_admin:'แอดมินบันทึกคะแนน', sysadmin:'ผู้ดูแลระบบ' };
 function editUser(id){
   const u=S.users.find(x=>x.staff_id===id);
   modal(`<h2 style="font-size:20px">${esc(u.name)}</h2><p class="muted small">${esc(u.staff_id)} · ${esc(u.email||'ไม่มีอีเมล')} · ${esc(u.staff_type)}${u.position?' · '+esc(u.position):''}</p>
